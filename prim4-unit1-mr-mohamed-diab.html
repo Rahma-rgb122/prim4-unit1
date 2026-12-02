@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prim 4 Unit 1 | Mr Mohamed Diab</title>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-light: #3b82f6;
+    --secondary: #f59e0b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+  header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  header h1 { font-size: 1.8rem; margin-bottom: 5px; }
+  header p { font-size: 1rem; opacity: 0.9; }
+  .container { max-width: 900px; width: 95%; margin: 25px auto; flex: 1; }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 25px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+  }
+  h2 { color: var(--primary); margin-bottom: 15px; text-align: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+  .btn {
+    display: inline-block;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
+    text-align: center;
+    text-decoration: none;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.12); }
+  .btn-primary { background: var(--primary-light); color: white; }
+  .btn-secondary { background: var(--secondary); color: white; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-outline { background: white; color: var(--primary); border: 2px solid var(--primary-light); }
+  .section-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .section-card:hover { border-color: var(--primary-light); background: #eff6ff; }
+  .section-card h3 { color: var(--primary); margin-bottom: 8px; }
+  .mode-tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+  .mode-tab { flex: 1; max-width: 220px; }
+  .active-tab { background: var(--primary); color: white; }
+  .form-group { margin-bottom: 15px; }
+  .form-group label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem;
+  }
+  .hidden { display: none !important; }
+  .hud {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #e2e8f0; padding: 12px 18px; border-radius: 12px; margin-bottom: 20px; font-weight: bold;
+  }
+  .question-box {
+    font-size: 1.3rem; font-weight: 600; text-align: center;
+    padding: 20px; background: #f8fafc; border-radius: 12px; border: 2px solid #cbd5e1; margin-bottom: 20px;
+  }
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .options-grid { grid-template-columns: 1fr; } }
+  .option-btn {
+    padding: 15px; font-size: 1.05rem; border-radius: 12px; border: 2px solid #cbd5e1;
+    background: white; cursor: pointer; font-weight: 600; transition: 0.2s;
+  }
+  .option-btn:hover { background: #eff6ff; border-color: var(--primary-light); }
+  .option-btn.correct { background: var(--success); color: white; border-color: var(--success); }
+  .option-btn.wrong { background: var(--danger); color: white; border-color: var(--danger); }
+
+  /* Falling Bubbles */
+  .bubble-arena {
+    position: relative; height: 320px; background: linear-gradient(180deg, #bae6fd, #e0f2fe);
+    border-radius: 14px; overflow: hidden; border: 2px solid #7dd3fc;
+  }
+  .bubble {
+    position: absolute; top: -60px; padding: 14px 20px; border-radius: 50px;
+    background: radial-gradient(circle at 30% 30%, #ffffff, #38bdf8);
+    color: #0f172a; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    animation: fall linear forwards; user-select: none;
+  }
+  @keyframes fall {
+    to { transform: translateY(390px); }
+  }
+
+  /* Target Practice */
+  .target-arena {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; padding: 20px;
+    background: #fef3c7; border-radius: 14px; border: 2px dashed #f59e0b;
+  }
+  .target {
+    width: 135px; height: 135px; border-radius: 50%;
+    background: radial-gradient(circle, #ef4444 25%, #ffffff 26%, #ffffff 50%, #ef4444 51%, #ef4444 75%, #ffffff 76%);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 10px; font-weight: 800; color: #0f172a; cursor: pointer;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15); transition: transform 0.2s;
+  }
+  .target span { background: rgba(255,255,255,0.92); padding: 4px 8px; border-radius: 8px; font-size: 0.95rem; }
+  .target:hover { transform: scale(1.08); }
+
+  /* Advanced Input */
+  .adv-input-wrap { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .adv-input { padding: 12px 16px; font-size: 1.1rem; border-radius: 10px; border: 2px solid var(--primary-light); width: 260px; }
+
+  footer { text-align: center; padding: 15px; color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mr Mohamed Diab</h1>
+  <p>Prim 4 - Unit 1: The Five Senses &amp; Healthy Habits</p>
+</header>
+
+<div class="container">
+
+  <!-- STEP 1: SECTION MENU -->
+  <div id="step-section" class="card">
+    <h2>Welcome! Choose what to practice:</h2>
+    <div class="grid">
+      <div class="section-card" onclick="selectSection('vocab')">
+        <h3>Vocabulary Games</h3>
+        <p>The Five Senses, Body Parts &amp; Healthy Habits</p>
+      </div>
+      <div class="section-card" onclick="selectSection('grammar')">
+        <h3>Grammar Games</h3>
+        <p>Present Simple &amp; Sequence Words (First, Next, Then, Finally)</p>
+      </div>
+      <div class="section-card" onclick="selectSection('all')">
+        <h3>All Unit 1 Mixed</h3>
+        <p>Comprehensive Review (Vocabulary + Grammar)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: GAME & MODE MENU -->
+  <div id="step-game" class="card hidden">
+    <h2 id="section-title">Choose a Game &amp; Mode</h2>
+
+    <div class="mode-tabs">
+      <button id="tab-solo" class="btn active-tab mode-tab" onclick="setMode('solo')">Play Now (Solo)</button>
+      <button id="tab-team" class="btn btn-outline mode-tab" onclick="setMode('team')">Team Competition</button>
+    </div>
+
+    <div id="team-settings" class="hidden" style="background:#f8fafc; padding:15px; border-radius:12px; margin-bottom:20px; border:1px solid #cbd5e1;">
+      <div class="grid">
+        <div class="form-group">
+          <label>Team 1 Name</label>
+          <input type="text" id="team1-name" value="Team A">
+        </div>
+        <div class="form-group">
+          <label>Team 2 Name</label>
+          <input type="text" id="team2-name" value="Team B">
+        </div>
+        <div class="form-group">
+          <label>Questions per Team</label>
+          <select id="q-count">
+            <option value="5" selected>5 questions</option>
+            <option value="10">10 questions</option>
+            <option value="15">15 questions</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Time per Question</label>
+          <select id="q-time">
+            <option value="15">15 seconds</option>
+            <option value="30" selected>30 seconds</option>
+            <option value="45">45 seconds</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="solo-settings" style="background:#f8fafc; padding:15px; border-radius:12px; margin-bottom:20px; border:1px solid #cbd5e1;">
+      <div class="grid">
+        <div class="form-group">
+          <label>Student Name</label>
+          <input type="text" id="student-name" placeholder="Enter your name">
+        </div>
+        <div class="form-group">
+          <label>Number of Questions</label>
+          <select id="solo-q-count">
+            <option value="5">5 questions</option>
+            <option value="10" selected>10 questions</option>
+            <option value="15">15 questions</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <button class="btn btn-primary" onclick="startGame('mc')">Multiple Choice</button>
+      <button class="btn btn-primary" onclick="startGame('bubbles')">Falling Bubbles</button>
+      <button class="btn btn-primary" onclick="startGame('target')">Target Practice</button>
+      <button class="btn btn-primary" onclick="startGame('tf')">True or False</button>
+      <button class="btn btn-secondary" onclick="startGame('adv')">Advanced Challenge</button>
+    </div>
+
+    <div style="margin-top:20px; text-align:center;">
+      <button class="btn btn-outline" onclick="goBack('step-section')">Back to Sections</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: GAMEPLAY -->
+  <div id="step-play" class="card hidden">
+    <div class="hud">
+      <div id="hud-turn">Player</div>
+      <div id="hud-progress">Question 1 / 10</div>
+      <div id="hud-score">Score: 0</div>
+      <div id="hud-timer">30s</div>
+    </div>
+
+    <div id="question-text" class="question-box">Question goes here</div>
+    <div id="game-area"></div>
+
+    <div style="margin-top:20px; text-align:center;">
+      <button class="btn btn-outline" onclick="quitGame()">Exit Game</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: GAME OVER -->
+  <div id="step-over" class="card hidden" style="text-align:center;">
+    <h2 id="over-title">Game Over!</h2>
+    <p id="over-summary" style="font-size:1.3rem; font-weight:bold; margin:15px 0;"></p>
+    <p style="margin-bottom:20px; color:var(--muted);">Send your result to <strong>Mr Mohamed Diab</strong></p>
+
+    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+      <a id="whatsapp-btn" href="#" target="_blank" class="btn btn-success">Send Result via WhatsApp</a>
+      <button class="btn btn-primary" onclick="replayGame()">Play Again</button>
+      <button class="btn btn-outline" onclick="goBack('step-section')">Main Menu</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Mr Mohamed Diab &mdash; Prim 4 English Interactive Platform
+</footer>
+
+<script>
+const BANK = {
+  vocab: [
+    { q: "We can _____ with our eyes.", options: ["see", "hear", "smell", "taste"], a: "see", tf: { stmt: "We can see with our eyes.", ans: true }, hint: "s_e" },
+    { q: "We use our _____ to hear sounds.", options: ["ears", "nose", "tongue", "hands"], a: "ears", tf: { stmt: "We use our nose to hear sounds.", ans: false }, hint: "e_rs" },
+    { q: "We _____ flowers with our nose.", options: ["smell", "taste", "touch", "hear"], a: "smell", tf: { stmt: "We smell flowers with our nose.", ans: true }, hint: "sm_ll" },
+    { q: "We taste delicious food with our _____.", options: ["tongue", "eyes", "ears", "feet"], a: "tongue", tf: { stmt: "We taste food with our ears.", ans: false }, hint: "t_ngue" },
+    { q: "We can _____ soft things with our hands.", options: ["touch", "hear", "smell", "see"], a: "touch", tf: { stmt: "We touch things with our hands.", ans: true }, hint: "t_uch" },
+    { q: "Sight, hearing, smell, taste, and touch are the five _____.", options: ["senses", "habits", "fruits", "sports"], a: "senses", tf: { stmt: "There are six human senses.", ans: false }, hint: "s_nses" },
+    { q: "Eating fruits and vegetables is a _____ habit.", options: ["healthy", "bad", "unhealthy", "lazy"], a: "healthy", tf: { stmt: "Fruits and vegetables are healthy foods.", ans: true }, hint: "he_lthy" },
+    { q: "I _____ my teeth every morning and night.", options: ["brush", "wash", "drink", "play"], a: "brush", tf: { stmt: "We brush our teeth with water and soap.", ans: false }, hint: "br_sh" },
+    { q: "We should _____ plenty of water every day.", options: ["drink", "eat", "sleep", "brush"], a: "drink", tf: { stmt: "Drinking water is good for our body.", ans: true }, hint: "dr_nk" },
+    { q: "I _____ my hands before eating.", options: ["wash", "taste", "smell", "sleep"], a: "wash", tf: { stmt: "We should wash our hands before eating.", ans: true }, hint: "w_sh" },
+    { q: "Sleeping _____ helps us wake up active.", options: ["early", "late", "never", "slowly"], a: "early", tf: { stmt: "Sleeping very late is a healthy habit.", ans: false }, hint: "e_rly" },
+    { q: "Playing _____ keeps our body strong.", options: ["sports", "candy", "games only", "soda"], a: "sports", tf: { stmt: "Playing sports makes us strong.", ans: true }, hint: "sp_rts" }
+  ],
+  grammar: [
+    { q: "She _____ her teeth every day.", options: ["brushes", "brush", "brushing", "brushed"], a: "brushes", tf: { stmt: "She brush her teeth every day.", ans: false }, hint: "br_shes" },
+    { q: "They _____ football in the club on Fridays.", options: ["play", "plays", "playing", "is play"], a: "play", tf: { stmt: "They play football on Fridays.", ans: true }, hint: "pl_y" },
+    { q: "He _____ eat unhealthy food.", options: ["doesn't", "don't", "isn't", "aren't"], a: "doesn't", tf: { stmt: "He don't like unhealthy food.", ans: false }, hint: "d_esn't" },
+    { q: "We _____ our hands before meals.", options: ["wash", "washes", "washing", "to wash"], a: "wash", tf: { stmt: "We wash our hands before meals.", ans: true }, hint: "w_sh" },
+    { q: "_____, I wake up at 6 o'clock.", options: ["First", "Finally", "Then", "After"], a: "First", tf: { stmt: "We use 'First' at the beginning of a routine.", ans: true }, hint: "F_rst" },
+    { q: "I brush my teeth. _____, I eat breakfast.", options: ["Next", "First", "Yesterday", "Ago"], a: "Next", tf: { stmt: "'Next' is used to show the following step.", ans: true }, hint: "N_xt" },
+    { q: "_____, I go to bed at 9 pm.", options: ["Finally", "First", "Does", "Am"], a: "Finally", tf: { stmt: "'Finally' is used for the first step in the morning.", ans: false }, hint: "F_nally" },
+    { q: "_____ you like apples and bananas?", options: ["Do", "Does", "Is", "Are"], a: "Do", tf: { stmt: "Do you like healthy food?", ans: true }, hint: "D_" },
+    { q: "_____ Mona drink milk in the morning?", options: ["Does", "Do", "Are", "Have"], a: "Does", tf: { stmt: "Does Mona drink milk?", ans: true }, hint: "D_es" },
+    { q: "My brother _____ early every night.", options: ["sleeps", "sleep", "sleeping", "are sleep"], a: "sleeps", tf: { stmt: "My brother sleep early every night.", ans: false }, hint: "sl_eps" }
+  ]
+};
+
+let currentSection = 'vocab';
+let currentMode = 'solo';
+let currentGame = 'mc';
+let questions = [];
+let qIndex = 0;
+let score = 0;
+let teamScores = [0, 0];
+let currentTeam = 0;
+let timerInterval = null;
+let timeLeft = 30;
+let maxTime = 30;
+let canAnswer = true;
+
+function showStep(id) {
+  ['step-section', 'step-game', 'step-play', 'step-over'].forEach(s => {
+    document.getElementById(s).classList.add('hidden');
+  });
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function selectSection(sec) {
+  currentSection = sec;
+  const titles = {
+    vocab: 'Vocabulary Games — The Five Senses & Healthy Habits',
+    grammar: 'Grammar Games — Present Simple & Sequence Words',
+    all: 'All Unit 1 Mixed — Comprehensive Practice'
+  };
+  document.getElementById('section-title').textContent = titles[sec];
+  showStep('step-game');
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('tab-solo').className = mode === 'solo' ? 'btn active-tab mode-tab' : 'btn btn-outline mode-tab';
+  document.getElementById('tab-team').className = mode === 'team' ? 'btn active-tab mode-tab' : 'btn btn-outline mode-tab';
+  document.getElementById('team-settings').classList.toggle('hidden', mode !== 'team');
+  document.getElementById('solo-settings').classList.toggle('hidden', mode !== 'solo');
+}
+
+function shuffle(arr) {
+  return arr.slice().sort(() => Math.random() - 0.5);
+}
+
+function startGame(gameType) {
+  currentGame = gameType;
+  let pool = currentSection === 'all' ? [...BANK.vocab, ...BANK.grammar] : [...BANK[currentSection]];
+  pool = shuffle(pool);
+
+  let count = currentMode === 'solo'
+    ? parseInt(document.getElementById('solo-q-count').value)
+    : parseInt(document.getElementById('q-count').value) * 2;
+
+  questions = [];
+  while (questions.length < count) {
+    questions = questions.concat(shuffle(pool));
+  }
+  questions = questions.slice(0, count);
+
+  qIndex = 0;
+  score = 0;
+  teamScores = [0, 0];
+  currentTeam = 0;
+  maxTime = currentMode === 'team' ? parseInt(document.getElementById('q-time').value) : 30;
+
+  showStep('step-play');
+  renderQuestion();
+}
+
+function updateHud() {
+  const t1 = document.getElementById('team1-name').value || 'Team A';
+  const t2 = document.getElementById('team2-name').value || 'Team B';
+  if (currentMode === 'solo') {
+    const sName = document.getElementById('student-name').value || 'Student';
+    document.getElementById('hud-turn').textContent = sName;
+    document.getElementById('hud-score').textContent = `Score: ${score} / ${questions.length}`;
+  } else {
+    const activeName = currentTeam === 0 ? t1 : t2;
+    document.getElementById('hud-turn').textContent = `Turn: ${activeName}`;
+    document.getElementById('hud-score').textContent = `${t1}: ${teamScores[0]} | ${t2}: ${teamScores[1]}`;
+  }
+  document.getElementById('hud-progress').textContent = `Q ${qIndex + 1} / ${questions.length}`;
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = maxTime;
+  document.getElementById('hud-timer').textContent = `${timeLeft}s`;
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById('hud-timer').textContent = `${timeLeft}s`;
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      handleAnswer(false, null);
+    }
+  }, 1000);
+}
+
+function renderQuestion() {
+  if (qIndex >= questions.length) {
+    endGame();
+    return;
+  }
+  canAnswer = true;
+  updateHud();
+  startTimer();
+
+  const item = questions[qIndex];
+  const area = document.getElementById('game-area');
+  area.innerHTML = '';
+
+  if (currentGame === 'mc') {
+    document.getElementById('question-text').textContent = item.q;
+    const grid = document.createElement('div');
+    grid.className = 'options-grid';
+    shuffle(item.options).forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.onclick = () => {
+        if (!canAnswer) return;
+        const isCorrect = opt === item.a;
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+        handleAnswer(isCorrect);
+      };
+      grid.appendChild(btn);
+    });
+    area.appendChild(grid);
+  }
+  else if (currentGame === 'tf') {
+    document.getElementById('question-text').textContent = item.tf.stmt;
+    const grid = document.createElement('div');
+    grid.className = 'options-grid';
+    [true, false].forEach(val => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = val ? 'True ✔' : 'False ✖';
+      btn.onclick = () => {
+        if (!canAnswer) return;
+        const isCorrect = val === item.tf.ans;
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+        handleAnswer(isCorrect);
+      };
+      grid.appendChild(btn);
+    });
+    area.appendChild(grid);
+  }
+  else if (currentGame === 'bubbles') {
+    document.getElementById('question-text').textContent = "Pop the right bubble: " + item.q;
+    const arena = document.createElement('div');
+    arena.className = 'bubble-arena';
+    const opts = shuffle(item.options);
+    opts.forEach((opt, idx) => {
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      b.textContent = opt;
+      b.style.left = (10 + idx * 21) + '%';
+      b.style.animationDuration = (5 + idx * 0.7) + 's';
+      b.onclick = () => {
+        if (!canAnswer) return;
+        const isCorrect = opt === item.a;
+        b.style.background = isCorrect ? '#10b981' : '#ef4444';
+        b.style.color = 'white';
+        handleAnswer(isCorrect);
+      };
+      arena.appendChild(b);
+    });
+    area.appendChild(arena);
+  }
+  else if (currentGame === 'target') {
+    document.getElementById('question-text').textContent = "Hit the right target: " + item.q;
+    const arena = document.createElement('div');
+    arena.className = 'target-arena';
+    shuffle(item.options).forEach(opt => {
+      const t = document.createElement('div');
+      t.className = 'target';
+      t.innerHTML = `<span>${opt}</span>`;
+      t.onclick = () => {
+        if (!canAnswer) return;
+        const isCorrect = opt === item.a;
+        t.style.transform = 'scale(0.9)';
+        handleAnswer(isCorrect);
+      };
+      arena.appendChild(t);
+    });
+    area.appendChild(arena);
+  }
+  else if (currentGame === 'adv') {
+    document.getElementById('question-text').innerHTML = `${item.q}<br><small style="color:#64748b;">Hint: ${item.hint}</small>`;
+    const wrap = document.createElement('div');
+    wrap.className = 'adv-input-wrap';
+    const inp = document.createElement('input');
+    inp.className = 'adv-input';
+    inp.placeholder = 'Type the missing word...';
+    const sub = document.createElement('button');
+    sub.className = 'btn btn-success';
+    sub.textContent = 'Check Answer';
+    sub.onclick = () => {
+      if (!canAnswer) return;
+      const isCorrect = inp.value.trim().toLowerCase() === item.a.toLowerCase();
+      inp.style.borderColor = isCorrect ? '#10b981' : '#ef4444';
+      handleAnswer(isCorrect);
+    };
+    wrap.appendChild(inp);
+    wrap.appendChild(sub);
+    area.appendChild(wrap);
+    inp.focus();
+  }
+}
+
+function handleAnswer(isCorrect) {
+  if (!canAnswer) return;
+  canAnswer = false;
+  clearInterval(timerInterval);
+
+  if (isCorrect) {
+    if (currentMode === 'solo') score++;
+    else teamScores[currentTeam]++;
+  }
+
+  setTimeout(() => {
+    qIndex++;
+    if (currentMode === 'team') currentTeam = currentTeam === 0 ? 1 : 0;
+    renderQuestion();
+  }, 850);
+}
+
+function endGame() {
+  clearInterval(timerInterval);
+  showStep('step-over');
+  const phone = "201020604969";
+  let msg = "";
+
+  if (currentMode === 'solo') {
+    const sName = document.getElementById('student-name').value || 'Student';
+    document.getElementById('over-title').textContent = "Game Over!";
+    document.getElementById('over-summary').textContent = `${sName} — Final Score: ${score} / ${questions.length}`;
+    msg = `Hello Mr Mohamed Diab!%0AStudent: ${encodeURIComponent(sName)}%0AUnit: Prim 4 - Unit 1%0AGame: ${currentGame.toUpperCase()}%0AScore: ${score} / ${questions.length}`;
+  } else {
+    const t1 = document.getElementById('team1-name').value || 'Team A';
+    const t2 = document.getElementById('team2-name').value || 'Team B';
+    const winner = teamScores[0] > teamScores[1] ? `${t1} Wins!` : (teamScores[1] > teamScores[0] ? `${t2} Wins!` : "It's a Tie!");
+    document.getElementById('over-title').textContent = "Competition Over!";
+    document.getElementById('over-summary').textContent = `${t1}: ${teamScores[0]} vs ${t2}: ${teamScores[1]} (${winner})`;
+    msg = `Hello Mr Mohamed Diab!%0ATeam Competition Result (Prim 4 - Unit 1):%0A${encodeURIComponent(t1)}: ${teamScores[0]}%0A${encodeURIComponent(t2)}: ${teamScores[1]}%0A${encodeURIComponent(winner)}`;
+  }
+
+  document.getElementById('whatsapp-btn').href = `https://wa.me/${phone}?text=${msg}`;
+}
+
+function replayGame() {
+  startGame(currentGame);
+}
+
+function quitGame() {
+  clearInterval(timerInterval);
+  showStep('step-game');
+}
+
+function goBack(stepId) {
+  clearInterval(timerInterval);
+  showStep(stepId);
+}
+</script>
+</body>
+</html>
